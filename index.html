@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAXCELL - Gerenciador Financeiro</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Poppins',sans-serif;
+}
+
+body{
+  background:#0f0f0f;
+  color:white;
+  padding:20px;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:30px;
+  font-size:28px;
+  font-weight:700;
+  color:#00ff88;
+}
+
+.financeiro{
+  max-width:800px;
+  margin:auto;
+  background:#151515;
+  padding:25px;
+  border-radius:15px;
+  box-shadow:0 0 30px rgba(0,255,136,0.2);
+}
+
+.financeiro-form{
+  display:grid;
+  gap:12px;
+  margin-bottom:25px;
+}
+
+.financeiro-form input,
+.financeiro-form select{
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  font-size:14px;
+}
+
+.financeiro-form button{
+  background:#00ff88;
+  color:black;
+  font-weight:bold;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.financeiro-form button:hover{
+  transform:scale(1.03);
+}
+
+.financeiro-resumo{
+  background:#1c1c1c;
+  padding:15px;
+  border-radius:10px;
+  margin-bottom:20px;
+  display:grid;
+  gap:8px;
+}
+
+.financeiro-resumo span{
+  font-weight:bold;
+}
+
+#listaFinanceiro{
+  margin-top:15px;
+}
+
+.item-financeiro{
+  background:#1c1c1c;
+  padding:12px;
+  border-radius:8px;
+  margin-bottom:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:14px;
+}
+
+.entrada{
+  border-left:5px solid #00ff88;
+}
+
+.saida{
+  border-left:5px solid #ff4444;
+}
+
+footer{
+  text-align:center;
+  margin-top:30px;
+  font-size:12px;
+  opacity:0.5;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💰 MAXCELL - Gerenciador Financeiro</h1>
+
+<div class="financeiro">
+
+  <div class="financeiro-form">
+    <select id="tipo">
+      <option value="entrada">Entrada</option>
+      <option value="saida">Saída</option>
+    </select>
+
+    <select id="origem">
+      <option value="venda">Venda</option>
+      <option value="assistencia">Assistência</option>
+      <option value="compra_peca">Compra de Peça</option>
+      <option value="despesa">Despesa Geral</option>
+    </select>
+
+    <input type="text" id="descricao" placeholder="Descrição">
+    <input type="number" id="valor" placeholder="Valor">
+
+    <select id="formaPagamento">
+      <option value="pix">Pix</option>
+      <option value="cartao">Cartão</option>
+      <option value="dinheiro">Dinheiro</option>
+    </select>
+
+    <button onclick="registrarFinanceiro()">Registrar</button>
+  </div>
+
+  <div class="financeiro-resumo">
+    <div>Entradas: R$ <span id="totalEntradas">0.00</span></div>
+    <div>Saídas: R$ <span id="totalSaidas">0.00</span></div>
+    <div>Lucro: R$ <span id="lucro">0.00</span></div>
+  </div>
+
+  <div id="listaFinanceiro"></div>
+
+</div>
+
+<footer>
+Sistema Local • Dados salvos no navegador
+</footer>
+
+<script>
+function pegarMesAtual(){
+  const hoje = new Date();
+  return hoje.getFullYear()+"-"+String(hoje.getMonth()+1).padStart(2,"0");
+}
+
+function pegarDados(){
+  return JSON.parse(localStorage.getItem("maxcell_financeiro")) || [];
+}
+
+function salvarDados(dados){
+  localStorage.setItem("maxcell_financeiro", JSON.stringify(dados));
+}
+
+function registrarFinanceiro(){
+
+  const tipo = document.getElementById("tipo").value;
+  const origem = document.getElementById("origem").value;
+  const descricao = document.getElementById("descricao").value;
+  const valor = parseFloat(document.getElementById("valor").value);
+  const formaPagamento = document.getElementById("formaPagamento").value;
+
+  if(!descricao || !valor){
+    alert("Preencha todos os campos");
+    return;
+  }
+
+  const novoRegistro = {
+    id: Date.now(),
+    tipo,
+    origem,
+    descricao,
+    valor,
+    formaPagamento,
+    mes: pegarMesAtual(),
+    data: new Date().toISOString()
+  };
+
+  const dados = pegarDados();
+  dados.push(novoRegistro);
+  salvarDados(dados);
+
+  document.getElementById("descricao").value="";
+  document.getElementById("valor").value="";
+
+  carregarFinanceiro();
+}
+
+function carregarFinanceiro(){
+
+  const dados = pegarDados();
+  const mesAtual = pegarMesAtual();
+  const lista = document.getElementById("listaFinanceiro");
+
+  let entradas = 0;
+  let saidas = 0;
+
+  lista.innerHTML = "";
+
+  dados.forEach(item=>{
+    if(item.mes === mesAtual){
+
+      if(item.tipo === "entrada"){
+        entradas += item.valor;
+      }else{
+        saidas += item.valor;
+      }
+
+      lista.innerHTML += `
+        <div class="item-financeiro ${item.tipo}">
+          <span>${item.descricao} (${item.origem})</span>
+          <strong>R$ ${item.valor.toFixed(2)}</strong>
+        </div>
+      `;
+    }
+  });
+
+  document.getElementById("totalEntradas").innerText = entradas.toFixed(2);
+  document.getElementById("totalSaidas").innerText = saidas.toFixed(2);
+  document.getElementById("lucro").innerText = (entradas - saidas).toFixed(2);
+}
+
+carregarFinanceiro();
+</script>
+
+</body>
+</html>
